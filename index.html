@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한끼결정</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: 모바일 한 칸짜리 앱. 질문 3개 → 식권 한 장. 식권 모양의 결과 카드가 이 앱의 얼굴. */
+:root {
+  --bg: #E6ECF2;
+  --surface: #FFFFFF;
+  --ink: #14213D;
+  --muted: #55627D;
+  --line: #C5CFDD;
+  --accent: #2F4BFF;
+  --accent-ink: #FFFFFF;
+  --hl: #FFD23F;
+  --hl-ink: #14213D;
+  --ok: #0E7A4F;
+  --font-display: "Do Hyeon", "Noto Sans KR", sans-serif;
+  --font-body: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1527; --surface: #19233F; --ink: #EAF0FF; --muted: #9AA8C7; --line: #2C3A63;
+    --accent: #8499FF; --accent-ink: #0E1527; --ok: #5FD3A0; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1527; --surface: #19233F; --ink: #EAF0FF; --muted: #9AA8C7; --line: #2C3A63;
+  --accent: #8499FF; --accent-ink: #0E1527; --ok: #5FD3A0; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  min-height: 100vh;
+}
+.app { width: 100%; max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { font-family: var(--font-display); font-size: 26px; letter-spacing: 0.01em; line-height: 1; }
+.brand span { color: var(--accent); }
+.clock { display: flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; }
+.clock b { font-family: var(--font-display); font-weight: 400; font-size: 24px; line-height: 1; }
+.clock small { color: var(--muted); font-size: 12px; }
+.clock.over b { color: var(--muted); }
+
+.progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.progress i { height: 5px; border-radius: 3px; background: var(--line); transition: background 0.25s; }
+.progress i.on { background: var(--accent); }
+
+#stage { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.eyebrow { font-size: 13px; color: var(--muted); font-weight: 500; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: 32px; line-height: 1.2; margin: 2px 0 0; text-wrap: balance; word-break: keep-all; }
+
+.options { display: flex; flex-direction: column; gap: 10px; }
+.opt {
+  appearance: none; width: 100%; text-align: left; cursor: pointer;
+  background: var(--surface); color: var(--ink);
+  border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 16px 18px; min-height: 64px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  font: inherit; transition: border-color 0.15s, transform 0.1s;
+}
+.opt:hover { border-color: var(--accent); }
+.opt:active { transform: scale(0.985); }
+.opt strong { display: block; font-size: 18px; font-weight: 700; word-break: keep-all; }
+.opt span { display: block; font-size: 13px; color: var(--muted); }
+.opt .go { font-size: 20px; color: var(--accent); flex: none; }
+
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.link {
+  appearance: none; background: none; border: 0; cursor: pointer; font: inherit;
+  color: var(--muted); padding: 8px 4px; align-self: flex-start; min-height: 40px;
+}
+.link:hover { color: var(--ink); }
+
+/* 식권 */
+.ticket { position: relative; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; }
+.ticket-top {
+  background: var(--hl); color: var(--hl-ink);
+  border-radius: 14.5px 14.5px 0 0; padding: 12px 18px;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  font-size: 13px; font-weight: 700;
+}
+.ticket-top .no { font-family: var(--font-display); font-weight: 400; font-size: 15px; letter-spacing: 0.04em; }
+.perf { position: relative; height: 0; border-top: 2px dashed var(--line); }
+.perf::before, .perf::after {
+  content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--bg); border: 1.5px solid var(--line);
+}
+.perf::before { left: -12px; clip-path: inset(0 0 0 50%); }
+.perf::after { right: -12px; clip-path: inset(0 50% 0 0); }
+.ticket-body { padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+.menu { font-family: var(--font-display); font-weight: 400; font-size: 44px; line-height: 1.1; margin: 0; word-break: keep-all; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.facts li { font-size: 14px; font-weight: 500; padding: 4px 12px; border-radius: 999px; border: 1.5px solid var(--line); font-variant-numeric: tabular-nums; }
+.why { margin: 0; color: var(--muted); font-size: 15px; word-break: keep-all; }
+.count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.actions { display: flex; flex-direction: column; gap: 10px; }
+.btn {
+  appearance: none; cursor: pointer; font: inherit; font-weight: 700; font-size: 17px;
+  border-radius: 14px; min-height: 56px; padding: 12px 18px; border: 1.5px solid transparent;
+  transition: transform 0.1s;
+}
+.btn:active { transform: scale(0.985); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn.ghost:hover { border-color: var(--ink); }
+
+.stamp {
+  display: inline-block; align-self: flex-start; transform: rotate(-4deg);
+  font-family: var(--font-display); font-size: 22px; color: var(--ok);
+  border: 3px solid var(--ok); border-radius: 8px; padding: 2px 12px; letter-spacing: 0.06em;
+}
+.done-note { margin: 0; font-size: 17px; word-break: keep-all; }
+.done-note b { font-variant-numeric: tabular-nums; }
+
+.fade { animation: rise 0.28s ease-out both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fade { animation: none; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div class="brand">한끼<span>결정</span></div>
+    <div class="clock" id="clock" aria-label="결정까지 걸린 시간"><b id="t">0:00</b><small>목표 0:30</small></div>
+  </header>
+  <div class="progress" id="progress" aria-hidden="true"><i></i><i></i><i></i></div>
+  <section id="stage" aria-live="polite"></section>
+</main>
+
+<script>
+(function () {
+  var MENU = [
+    { n: "김치볶음밥", p: 6500, m: 10, mood: ["tired", "plain"], place: "분식집·학식" },
+    { n: "제육덮밥", p: 7500, m: 10, mood: ["tired", "stress"], place: "덮밥집" },
+    { n: "라면 + 김밥", p: 6000, m: 10, mood: ["plain", "stress"], place: "분식집" },
+    { n: "삼각김밥 + 컵라면", p: 4500, m: 5, mood: ["tired", "plain"], place: "편의점" },
+    { n: "불닭볶음면 + 치즈", p: 3500, m: 10, mood: ["stress"], place: "편의점" },
+    { n: "샐러드 샌드위치", p: 6500, m: 5, mood: ["hot", "plain"], place: "카페·편의점" },
+    { n: "비빔국수", p: 6500, m: 10, mood: ["hot", "stress"], place: "분식집" },
+    { n: "학식 정식", p: 5000, m: 15, mood: ["plain", "tired"], place: "학생식당" },
+    { n: "떡볶이 + 튀김", p: 7000, m: 15, mood: ["stress"], place: "분식집" },
+    { n: "우동", p: 7000, m: 15, mood: ["plain", "tired"], place: "우동집" },
+    { n: "햄버거 세트", p: 8500, m: 15, mood: ["plain", "stress"], place: "패스트푸드" },
+    { n: "포케", p: 12000, m: 15, mood: ["hot"], place: "포케 가게" },
+    { n: "냉면", p: 9500, m: 20, mood: ["hot"], place: "냉면집" },
+    { n: "순대국밥", p: 9000, m: 20, mood: ["tired"], place: "국밥집" },
+    { n: "김치찌개", p: 8000, m: 20, mood: ["tired", "plain"], place: "백반집" },
+    { n: "비빔밥", p: 8500, m: 20, mood: ["plain", "hot"], place: "한식당" },
+    { n: "초밥 도시락", p: 11000, m: 20, mood: ["plain", "hot"], place: "초밥집" },
+    { n: "쌀국수", p: 10000, m: 25, mood: ["hot", "plain"], place: "베트남 음식점" },
+    { n: "콩국수", p: 8000, m: 20, mood: ["hot"], place: "국수집" },
+    { n: "돈까스", p: 9000, m: 30, mood: ["tired", "plain"], place: "돈까스집" },
+    { n: "부대찌개", p: 9000, m: 30, mood: ["stress", "tired"], place: "찌개집" },
+    { n: "마라탕", p: 12000, m: 30, mood: ["stress"], place: "마라탕집" },
+    { n: "닭갈비", p: 12000, m: 40, mood: ["stress", "tired"], place: "닭갈비집" },
+    { n: "삼겹살 정식", p: 13000, m: 40, mood: ["tired", "stress"], place: "고깃집" },
+    { n: "샤브샤브", p: 14000, m: 60, mood: ["tired", "plain"], place: "샤브샤브집" }
+  ];
+
+  var WHY = {
+    tired: "든든하게 채워 줘서 오후까지 버틸 수 있어요.",
+    hot: "속이 부담 없고 가벼워서 먹고 나서도 개운해요.",
+    stress: "매콤하고 자극적이라 기분 전환이 돼요.",
+    plain: "실패할 확률이 낮은 무난한 선택이에요."
+  };
+
+  var QUESTIONS = [
+    { key: "budget", eyebrow: "1 / 3 · 예산", title: "한 끼에 얼마까지 쓸 수 있어요?", opts: [
+      { label: "7,000원 이하", sub: "알뜰하게", v: 7000 },
+      { label: "10,000원 이하", sub: "보통", v: 10000 },
+      { label: "상관없어요", sub: "오늘은 좀 쓸래요", v: 999999 }
+    ]},
+    { key: "time", eyebrow: "2 / 3 · 시간", title: "먹는 데 시간이 얼마나 있어요?", opts: [
+      { label: "10분 안에", sub: "수업·과제가 급해요", v: 10 },
+      { label: "30분 정도", sub: "적당히 여유 있어요", v: 30 },
+      { label: "천천히 먹어도 돼요", sub: "1시간까지 괜찮아요", v: 60 }
+    ]},
+    { key: "mood", eyebrow: "3 / 3 · 컨디션", title: "지금 몸과 마음은 어때요?", opts: [
+      { label: "지쳤어요, 든든하게", sub: "밤샘·시험 기간", v: "tired" },
+      { label: "덥거나 입맛 없어요, 가볍게", sub: "부담 없는 걸로", v: "hot" },
+      { label: "스트레스, 매콤하게", sub: "확 풀고 싶어요", v: "stress" },
+      { label: "딱히 없어요, 무난하게", sub: "실패하기 싫어요", v: "plain" }
+    ]}
+  ];
+
+  var st = { step: 0, ans: {}, ranked: [], idx: 0, decided: false, start: null, elapsed: 0, timer: null, ticketNo: 0 };
+  var stage = document.getElementById("stage");
+  var tEl = document.getElementById("t");
+  var clockEl = document.getElementById("clock");
+  var bars = document.querySelectorAll("#progress i");
+
+  function fmt(sec) { return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); }
+  function won(n) { return n.toLocaleString("ko-KR") + "원"; }
+  function today() { return new Date().toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" }); }
+
+  function tick() {
+    st.elapsed = Math.floor((Date.now() - st.start) / 1000);
+    tEl.textContent = fmt(st.elapsed);
+    clockEl.classList.toggle("over", st.elapsed > 30);
+  }
+  function startTimer() {
+    if (st.start) return;
+    st.start = Date.now();
+    st.timer = setInterval(tick, 250);
+  }
+  function stopTimer() { clearInterval(st.timer); st.timer = null; tick(); }
+
+  function setProgress(n) { bars.forEach(function (b, i) { b.classList.toggle("on", i < n); }); }
+
+  function rank() {
+    var a = st.ans;
+    var pool = MENU.filter(function (m) { return m.p <= a.budget && m.m <= a.time; });
+    if (pool.length < 3) pool = MENU.filter(function (m) { return m.m <= a.time; });
+    var scored = pool.map(function (m) {
+      return { m: m, s: (m.mood.indexOf(a.mood) > -1 ? 2 : 0) + Math.random() };
+    });
+    scored.sort(function (x, y) { return y.s - x.s; });
+    return scored.slice(0, 6).map(function (x) { return x.m; });
+  }
+
+  function ticketHTML(m, label) {
+    var why = m.mood.indexOf(st.ans.mood) > -1 ? WHY[st.ans.mood] : "컨디션과 딱 맞지는 않지만 예산과 시간에는 잘 맞아요.";
+    return '<div class="ticket">' +
+      '<div class="ticket-top"><span>오늘의 식권 · ' + today() + '</span><span class="no">NO. ' + st.ticketNo + '</span></div>' +
+      '<div class="perf" aria-hidden="true"></div>' +
+      '<div class="ticket-body">' +
+        '<h2 class="menu">' + m.n + '</h2>' +
+        '<ul class="facts"><li>약 ' + won(m.p) + '</li><li>' + m.m + '분 안에</li><li>' + m.place + '</li></ul>' +
+        '<p class="why">' + why + '</p>' +
+        (label ? '<div class="count">' + label + '</div>' : '') +
+      '</div></div>';
+  }
+
+  function renderQuestion() {
+    var q = QUESTIONS[st.step];
+    setProgress(st.step);
+    var html = '<div class="fade"><div class="eyebrow">' + q.eyebrow + '</div><h1>' + q.title + '</h1></div>' +
+      '<div class="options fade">' +
+      q.opts.map(function (o, i) {
+        return '<button class="opt" data-i="' + i + '"><div><strong>' + o.label + '</strong><span>' + o.sub + '</span></div><span class="go" aria-hidden="true">→</span></button>';
+      }).join("") + '</div>' +
+      (st.step > 0 ? '<button class="link" id="back">← 이전 질문</button>' : '');
+    stage.innerHTML = html;
+    stage.querySelectorAll(".opt").forEach(function (b) {
+      b.addEventListener("click", function () {
+        startTimer();
+        st.ans[q.key] = q.opts[+b.dataset.i].v;
+        if (st.step < 2) { st.step++; renderQuestion(); }
+        else { st.ranked = rank(); st.idx = 0; st.ticketNo = 1000 + Math.floor(Math.random() * 9000); renderResult(); }
+      });
+    });
+    var back = document.getElementById("back");
+    if (back) back.addEventListener("click", function () { st.step--; renderQuestion(); });
+  }
+
+  function renderResult() {
+    setProgress(3);
+    var m = st.ranked[st.idx];
+    stage.innerHTML =
+      '<div class="fade"><div class="eyebrow">추천 결과</div><h1>오늘은 이걸로 가요</h1></div>' +
+      '<div class="fade">' + ticketHTML(m, "후보 " + (st.idx + 1) + " / " + st.ranked.length) + '</div>' +
+      '<div class="actions">' +
+        '<button class="btn primary" id="yes">이걸로 결정</button>' +
+        '<button class="btn ghost" id="next">다른 거 보기</button>' +
+      '</div>' +
+      '<button class="link" id="redo">← 질문 다시 답하기</button>';
+    document.getElementById("yes").addEventListener("click", renderDone);
+    document.getElementById("next").addEventListener("click", function () {
+      st.idx = (st.idx + 1) % st.ranked.length;
+      renderResult();
+    });
+    document.getElementById("redo").addEventListener("click", function () { st.step = 0; renderQuestion(); });
+  }
+
+  function renderDone() {
+    stopTimer();
+    st.decided = true;
+    var m = st.ranked[st.idx];
+    var msg = st.elapsed <= 30
+      ? '<b>' + st.elapsed + '초</b> 만에 결정했어요. 남은 시간은 공부에 쓰세요.'
+      : '<b>' + st.elapsed + '초</b> 걸렸어요. 다음엔 더 빨리 정할 수 있어요.';
+    stage.innerHTML =
+      '<div class="fade"><span class="stamp">결정 완료</span></div>' +
+      '<div class="fade">' + ticketHTML(m, "") + '</div>' +
+      '<p class="done-note">' + msg + '</p>' +
+      '<div class="actions"><button class="btn ghost" id="again">처음부터 다시 정하기</button></div>';
+    document.getElementById("again").addEventListener("click", reset);
+  }
+
+  function reset() {
+    clearInterval(st.timer);
+    st = { step: 0, ans: {}, ranked: [], idx: 0, decided: false, start: null, elapsed: 0, timer: null, ticketNo: 0 };
+    tEl.textContent = "0:00";
+    clockEl.classList.remove("over");
+    renderQuestion();
+  }
+
+  renderQuestion();
+})();
+</script>
+</body>
+</html>
